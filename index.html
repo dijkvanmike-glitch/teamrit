@@ -131,6 +131,11 @@ th{font-size:12px;color:var(--muted);text-transform:uppercase}
 <button class="coachLink" onclick="go('coachpicker')">Voor Thijs (coach) → Coachoverzicht</button>
 </div>
 <p id="scheduleNotice" role="status" hidden style="padding:12px;background:#fff3d6;border-radius:10px"></p>
+<div class="card lineupPicker" id="lineupPicker" hidden>
+<label for="lineupPlayer">Speelt je kind mee?</label>
+<select id="lineupPlayer"><option value="">Alle spelers bekijken</option></select>
+<p class="dashSub">Bekijk de spelersindeling voor de vijf zaalblokken. Je geeft je aanwezigheid apart door.</p>
+</div>
 <div id="matchList" class="matchList"></div>
 <div class="footer">Geen app nodig · gewoon via de WhatsApp-link</div>
 </section>
@@ -393,6 +398,8 @@ async function init(){try{await trLoadSchedule()}catch(e){document.getElementByI
 init();
 
 const trMatches=[];
+let trLineupUI=null,trSelectedPlayer='';
+function trLineupHtml(m){return trLineupUI?trLineupUI.lineupHtml(m,trSelectedPlayer):''}
 async function trLoadSchedule(){
 let data;
 const notice=document.getElementById('scheduleNotice');
@@ -407,10 +414,16 @@ data=await res.json();
 notice.textContent='Het actuele programma kon niet worden geladen. Je ziet het oorspronkelijke programma; latere wijzigingen kunnen ontbreken. Vernieuw de pagina om opnieuw te proberen.';
 notice.hidden=false;
 }
-const [{safeDisplayMatch,compareMatches},{transportHtml},duties]=await Promise.all([import('/lib/matches.mjs'),import('/lib/transport.mjs'),import('/hall-duties.mjs')]);
+const [{safeDisplayMatch,compareMatches},{transportHtml},duties,lineup]=await Promise.all([import('/lib/matches.mjs'),import('/lib/transport.mjs'),import('/hall-duties.mjs'),import('/lib/player-lineup.mjs')]);
+trLineupUI=lineup;
+lineup.initLineupPicker(document.getElementById('lineupPlayer'),name=>{
+trSelectedPlayer=name;
+document.querySelectorAll('[data-lineup-match]').forEach(el=>{const m=trMatches.find(m=>m.id===el.dataset.lineupMatch);el.innerHTML=trLineupHtml(m)});
+});
 trDutyUI=duties;
 trTransportRenderer=transportHtml;
 trMatches.splice(0,trMatches.length,...data.map(safeDisplayMatch).sort(compareMatches));
+document.getElementById('lineupPicker').hidden=!trMatches.some(m=>lineup.lineupFor(m)&&trIsCurrentOrFuture(m));
 trRenderMatches();
 }
 
@@ -424,7 +437,7 @@ return m.meta.split('·').map(part=>part.trim()).filter(part=>part!==m.time&&par
 }
 function trCardShell(m){
 if(m.type==='info'){return trInfoCardShell(m)}
-return '<div class="matchCard"><div class="matchTop"><div class="matchInfo"><div class="matchDate">'+m.date+'</div><div class="matchTeams">'+m.teams+'</div><div class="matchMeta">'+trCardMeta(m)+'</div></div></div><div id="dash-'+m.id+'" class="dashBlock"><div class="dashSub">Status laden...</div></div><button class="organizeBtn" id="cta-'+m.id+'" onclick="trOpenMatch(\''+m.id+'\')">Geef door</button>'+trDutyButton(m)+'</div>'
+return '<div class="matchCard"><div class="matchTop"><div class="matchInfo"><div class="matchDate">'+m.date+'</div><div class="matchTeams">'+m.teams+'</div><div class="matchMeta">'+trCardMeta(m)+'</div></div></div><div data-lineup-match="'+m.id+'">'+trLineupHtml(m)+'</div><div id="dash-'+m.id+'" class="dashBlock"><div class="dashSub">Status laden...</div></div><button class="organizeBtn" id="cta-'+m.id+'" onclick="trOpenMatch(\''+m.id+'\')">Geef door</button>'+trDutyButton(m)+'</div>'
 }
 function trInfoCardShell(m){
 return '<div class="matchCard"><div class="matchTop"><div class="matchInfo"><div class="matchDate">'+m.date+'</div><span class="infoTag">Informatiemoment</span><div class="matchTeams">'+m.teams+'</div><div class="matchMeta">'+m.meta+'</div><div class="dashSub" style="margin-top:6px">'+m.desc+'</div></div></div><div id="dash-'+m.id+'" class="dashBlock"><div class="dashSub">Status laden...</div></div><button class="organizeBtn" id="cta-'+m.id+'" onclick="trOpenMatch(\''+m.id+'\')">Geef door</button></div>'
@@ -526,7 +539,7 @@ body='<div class="dashSub">Tijd volgt</div>';
 if(!m.departOverride)body+='<div class="dashLine">🕒 Verzameltijd volgt</div>';
 if(m.departOverride)body+='<div class="dashLine">'+(m.home&&m.location?'Verzamelen '+m.location:'Verzamelen WFHC')+' · '+m.departOverride+'</div>'
 }
-return '<div class="card">'+head+'<div class="dashBlock">'+trTimingDisplay(body)+'</div></div>'
+return '<div class="card">'+head+'<div class="dashBlock">'+trTimingDisplay(body)+'</div><div data-lineup-match="'+m.id+'">'+trLineupHtml(m)+'</div></div>'
 }
 function trSameChildSet(a,b){
 if(!a||!b||a.length!==b.length)return false;
