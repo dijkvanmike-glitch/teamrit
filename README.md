@@ -91,3 +91,11 @@ de vaste plekentabel en controleert de naam in `parents`.
 Correctie 21 november: `20261121191942_one_referee_per_block.sql` beperkt nieuwe scheidsrechterinschrijvingen tot één per blok, ook bij gelijktijdige verzoeken. De eerdere tweede plek blijft opgeslagen maar gesloten. Eventuele eerdere inschrijvingen blijven zichtbaar en kunnen worden afgemeld. Voer deze aanvullende migratie vóór de apppublicatie uit.
 
 Uitzaalblokken op 6, 13 en 20 december 2026 krijgen elk één scheidsrechterplek voor het hele blok, zonder zaaldienst. Voer `supabase/migrations/20261121193349_away_hall_referees.sql` uit vóór publicatie. Dit voegt alleen drie lege plekken toe en verruimt de toegestane blok-ID’s; bestaande rijen en rechten blijven intact. De bestaande RPC en limiet van één scheidsrechter blijven van toepassing.
+
+## Spelersindeling zaal 2026–2027
+
+De vijf zaalblokken hebben een vaste coachindeling uit het door Mike aangeleverde schema (goedgekeurd 2 december 2026). `lib/player-lineup.mjs` koppelt die aan de bestaande blok-ID én datum. Bij een datumwijziging verschijnt geen veronderstelde indeling. Nieuwe blokken krijgen geen automatische selectie.
+
+Ouders kunnen op de startpagina een kind kiezen. De persoonlijke status en uitklapbare volledige indeling staan op de wedstrijdkaart en in de wedstrijdcontext. De keuze wordt niet opgeslagen en verandert geen aanwezigheid, vervoer, fruit of diensten. De indeling volgt de huidige WFHC-kleuren; tekst en symbolen onderscheiden meedoen van niet meedoen. Er is geen nieuwe coachbeheerfunctie.
+
+Controle: `node --test tests/*.test.mjs` (39 tests). De selectietest controleert alle 75 vakjes, beide Lucas-spelers en onbekende/verplaatste blokken. Mobiel 390×844: alle vijftien kindkeuzes, vijf aantallen en geen horizontale overflow.
